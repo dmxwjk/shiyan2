@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>食品二维码溯源系统</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f8f9fa; color: #333; }
+    .container { max-width: 750px; margin: 0 auto; padding: 20px; }
+    .header { background: #2c7a7b; color: white; padding: 22px; border-radius: 12px; text-align: center; }
+    .card { background: white; margin-top: 16px; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .status { display: inline-block; padding: 6px 12px; border-radius: 20px; background: #d1fae5; color: #065f46; font-weight: bold; }
+    .timeline li { margin: 6px 0; }
+    .error { color: #dc2626; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>食品二维码溯源系统</h1>
+      <p>扫码查看鸡蛋、牛奶溯源信息</p>
+    </div>
+    <div id="app" class="card">正在加载溯源信息……</div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get('id');
+    const app = document.getElementById('app');
+
+    async function loadProduct() {
+      if (!productId) {
+        app.innerHTML = '<p class="error">未检测到产品编号 id。</p>';
+        return;
+      }
+
+      try {
+        const res = await fetch('products.json');
+        const list = await res.json();
+        const item = list.find(p => p.id === productId);
+
+        if (!item) {
+          app.innerHTML = '<p class="error">未找到该产品信息。</p>';
+          return;
+        }
+
+        app.innerHTML = `
+          <h2>${item.name}</h2>
+          <p><span class="status">${item.testResult}</span></p>
+          <h3>一、产品基本信息</h3>
+          <p>产品编号：${item.id}</p>
+          <p>生产批次：${item.batch}</p>
+          <p>产地：${item.origin}</p>
+          <p>生产日期：${item.date}</p>
+          <p>保质期：${item.shelfLife}</p>
+          <p>生产企业：${item.producer}</p>
+          <h3>二、检测信息</h3>
+          <p>检测机构：${item.testOrg}</p>
+          <p>检测结果：${item.testResult}</p>
+          <h3>三、物流过程</h3>
+          <ul class="timeline">
+            ${item.logistics.map(i => `<li>${i}</li>`).join('')}
+          </ul>
+          <h3>四、溯源结论</h3>
+          <p>${item.conclusion}</p>
+        `;
+      } catch (e) {
+        app.innerHTML = '<p class="error">数据加载失败，请检查文件。</p>';
+      }
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>
